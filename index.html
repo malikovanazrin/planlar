@@ -101,13 +101,26 @@ body{
 .seg input{flex:1;min-width:0;border:none;background:transparent;font:inherit;font-size:.86rem;
   color:var(--ink);padding:6px 4px 6px 7px;border-radius:4px;text-overflow:ellipsis}
 .seg input::placeholder{color:#c6bfae}
-.seg input:focus{outline:2px solid var(--focus);outline-offset:-2px;text-overflow:clip}
+.seg input:focus{outline:none;text-overflow:clip}
+.seg:focus-within{box-shadow:inset 0 0 0 2px var(--focus)}
 .seg.done input{background:var(--green)}
 .seg.part input{background:var(--yellow)}
 .seg.miss input{background:var(--pink)}
 .seg.done .mark,.seg.part .mark,.seg.miss .mark{background:rgba(0,0,0,.08)}
 .seg.open{box-shadow:inset 0 0 0 2px var(--ink)}
-.seg.focused{flex:0 0 auto!important;min-width:min(270px,72vw);z-index:4}
+.seg.editing{z-index:5}
+.seg.editing input{
+  position:absolute;left:9px;top:1px;bottom:1px;
+  width:max(calc(100% - 10px),235px);max-width:70vw;
+  z-index:6;border-radius:5px;box-shadow:0 2px 12px rgba(27,35,64,.28);
+  background:var(--paper);
+}
+.seg.editing.flip input{left:auto;right:1px}
+.seg.editing.done input{background:var(--green)}
+.seg.editing.part input{background:var(--yellow)}
+.seg.editing.miss input{background:var(--pink)}
+.seg .tools{z-index:7}
+.minlabel{z-index:7}
 .seg.ghost{opacity:.4}
 .seg .tools{position:absolute;right:2px;top:50%;transform:translateY(-50%);display:none;gap:1px}
 .seg:hover .tools,.seg:focus-within .tools{display:flex}
@@ -506,8 +519,13 @@ function renderSeg(h,seg,list){
     routineUpdate(seg,h);persistDay();
     if(seg.state==="part"||seg.state==="miss")syncCarry(seg);
   };
-  inp.onfocus=function(){if(!drop(h,seg,list))el.classList.add("focused");};
-  inp.onblur=function(){el.classList.remove("focused");};
+  inp.onfocus=function(){
+    if(drop(h,seg,list))return;
+    var p=el.parentNode.getBoundingClientRect(),r=el.getBoundingClientRect();
+    el.classList.toggle("flip",(r.left-p.left)>p.width*0.5);
+    el.classList.add("editing");
+  };
+  inp.onblur=function(){el.classList.remove("editing","flip");};
   inp.ondblclick=function(){openPanel={id:seg.id,kind:"note"};renderGrid();
     var ta=rowsEl.querySelector(".noteedit textarea");if(ta)ta.focus();};
   el.appendChild(inp);
