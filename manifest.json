@@ -1,0 +1,9 @@
+{
+  "name": "Mənim günlük planlarım",
+  "short_name": "Planlar",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#1d2747",
+  "theme_color": "#1d2747",
+  "description": "Saat-saat günlük plan, iş hovuzu və qeydlər."
+}
