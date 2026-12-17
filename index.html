@@ -211,6 +211,15 @@ body.placing .seg.empty{box-shadow:inset 0 0 0 1px rgba(27,35,64,.25)}
   .noteedit,.timeedit{padding-left:46px}
   .title h1{font-size:1.08rem}
 }
+@media(hover:none){
+  .minlabel{font-size:.72rem;padding:3px 9px 4px;opacity:1;background:var(--rule-soft);
+    bottom:1px;left:11px;font-weight:500}
+  .seg.timing .minlabel{background:var(--ink);color:var(--paper)}
+  .seg .tools button{width:26px;height:26px;font-size:.82rem}
+  .stepper .pm{width:38px;height:38px;font-size:1.15rem}
+  .chips button{padding:7px 13px;font-size:.84rem}
+  .grip{width:20px;right:-10px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -720,7 +729,14 @@ function renderNote(seg){
 }
 function spare(list,seg){var s=0;list.forEach(function(o){if(o!==seg)s+=o.min-MINSEG;});return s;}
 function resize(list,seg,target){
-  if(list.length<2)return;
+  if(list.length<2){
+    /* the only block in the hour: shrink it and leave the rest of the hour free */
+    target=Math.max(MINSEG,Math.min(cleanMin(target),HOURMIN));
+    if(target>=HOURMIN)return;
+    seg.min=target;
+    list.push(blankSeg(HOURMIN-target));
+    return;
+  }
   target=Math.max(MINSEG,Math.min(cleanMin(target),MINSEG+spare(list,seg)));
   var delta=target-seg.min;
   if(!delta)return;
@@ -748,10 +764,10 @@ function renderTime(h,seg,list){
   lab.textContent=(seg.text.trim()||"Bu xana")+" — müddət";
   box.appendChild(lab);
   var row=document.createElement("div");row.className="stepper";
-  var max=MINSEG+spare(list,seg);
+  var max=(list.length<2)?HOURMIN:(MINSEG+spare(list,seg));
   var minus=document.createElement("button");
   minus.className="pm";minus.type="button";minus.textContent="−";
-  minus.disabled=(seg.min<=MINSEG||list.length<2);
+  minus.disabled=(seg.min<=MINSEG);
   minus.onclick=function(){resize(list,seg,seg.min-STEP);apply(h,seg);};
   row.appendChild(minus);
   var val=document.createElement("span");val.className="val";val.textContent=seg.min+" dəq";
@@ -776,11 +792,11 @@ function renderTime(h,seg,list){
   close.onclick=function(){openPanel=null;renderGrid();};
   row.appendChild(close);
   box.appendChild(row);
-  if(list.length<2){
-    var w=document.createElement("div");w.className="warn";
-    w.textContent="Əvvəlcə ÷ ilə saatı böl — qalan dəqiqələr qonşu hissədən götürülür.";
-    box.appendChild(w);
-  }
+  var w=document.createElement("div");w.className="warn";
+  w.textContent=(list.length<2)
+    ? "Qısaltsan, saatın qalan hissəsi boş xana olaraq açılır."
+    : "Dəqiqələr qonşu xanadan götürülür — saat həmişə 60 dəqiqədir.";
+  box.appendChild(w);
   return box;
 }
 function apply(h,seg){
