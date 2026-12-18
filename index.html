@@ -192,6 +192,10 @@ body.placing .seg.empty{box-shadow:inset 0 0 0 1px rgba(27,35,64,.25)}
 .hint{font-size:.76rem;color:var(--ink-soft);margin-top:8px;line-height:1.4}
 .hint strong{font-weight:600;color:var(--ink)}
 
+#planText{width:100%;min-height:120px;resize:vertical;border:1.5px solid var(--rule);
+  border-radius:10px;background:none;font:inherit;font-size:.82rem;color:var(--ink);
+  line-height:1.6;padding:9px 11px;margin-bottom:9px}
+#planText:focus{outline:2px solid var(--focus);outline-offset:-1px;border-color:transparent}
 #notes{width:100%;min-height:150px;resize:vertical;border:none;background:none;font:inherit;
   font-size:.87rem;color:var(--ink);line-height:1.75;
   background-image:repeating-linear-gradient(transparent,transparent 25px,var(--rule-soft) 25px,var(--rule-soft) 26px)}
@@ -282,6 +286,13 @@ body.placing .seg.empty{box-shadow:inset 0 0 0 1px rgba(27,35,64,.25)}
           <button id="poolAdd">Əlavə et</button>
         </div>
         <p class="hint" id="poolHint">İşi seç, sonra cədvəldə xanaya toxun. Sarı və çəhrayı işlər buraya özü qayıdır.</p>
+      </section>
+
+      <section class="card">
+        <h2>Planı yüklə</h2>
+        <textarea id="planText" placeholder="07:00 30 Durmaq+Yemək&#10;07:30 30 Python&#10;08:00 30 İdman"></textarea>
+        <div class="exportrow"><button id="planApply" type="button">Bu günə yaz</button></div>
+        <p class="hint" id="planHint">Hər sətir: <strong>saat · dəqiqə · iş</strong>. Bu günün cədvəli tamamilə əvəzlənir.</p>
       </section>
 
       <section class="card">
@@ -889,6 +900,45 @@ function addPool(){
 }
 var notesEl=document.getElementById("notes");
 notesEl.oninput=function(){day.notes=notesEl.value;persistDay();};
+
+/* ================= import a plan ================= */
+function parsePlan(txt){
+  var out=[];
+  String(txt||"").split(/\r?\n/).forEach(function(line){
+    var m=line.trim().match(/^(\d{1,2})[:.](\d{2})\s+(\d{1,3})\s+(.+)$/);
+    if(!m)return;
+    var start=(+m[1])*60+(+m[2]),dur=Math.max(MINSEG,+m[3]);
+    out.push({start:start,end:start+dur,text:m[4].trim()});
+  });
+  return out.sort(function(a,b){return a.start-b.start;});
+}
+function applyPlan(items){
+  var rows={},placed=0;
+  HOURS.forEach(function(h){
+    var h0=h*60,h1=h0+60,list=[],cursor=h0;
+    items.forEach(function(it){
+      var s=Math.max(it.start,h0,cursor),e=Math.min(it.end,h1);
+      s=Math.round(s/STEP)*STEP;e=Math.round(e/STEP)*STEP;
+      if(e<=s)return;
+      if(s>cursor)list.push(blankSeg(s-cursor));
+      var seg=blankSeg(e-s);seg.text=it.text;list.push(seg);
+      cursor=e;placed++;
+    });
+    if(cursor<h1)list.push(blankSeg(h1-cursor));
+    rows[h]=list.length?list:[blankSeg(HOURMIN)];
+  });
+  day.rows=rows;openPanel=null;clearCarry();
+  persistDay();renderGrid();
+  return placed;
+}
+document.getElementById("planApply").onclick=function(){
+  var ta=document.getElementById("planText"),hint=document.getElementById("planHint");
+  var items=parsePlan(ta.value);
+  if(!items.length){hint.textContent="Sətir tapılmadı. Nümunə: 14:15 180 Imperial personal statement";return;}
+  var n=applyPlan(items);
+  ta.value="";
+  hint.textContent=n+" blok yazıldı. Rəngi dəyişmək üçün xananın sol kənarına toxun.";
+};
 
 /* ================= date ================= */
 var daysEl=document.getElementById("days"),dateLabel=document.getElementById("dateLabel"),
